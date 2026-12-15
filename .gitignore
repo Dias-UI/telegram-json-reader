@@ -1,0 +1,8 @@
+*
+!.gitignore
+!LICENSE
+!README.md
+!reader.py
+!reader.html
+!Open Telegram Reader.cmd
+!test_native.py

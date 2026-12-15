@@ -1,0 +1,690 @@
+<!doctype html>
+<html class="__MODE__">
+  <meta charset="utf-8" /><title>Telegram Reader</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        14px "Segoe UI",
+        sans-serif;
+      color: #182f41;
+      display: grid;
+      grid-template-columns: clamp(270px, 27vw, 360px) 1fr;
+      height: 100vh;
+      --blue: #096ca4;
+      --line: #dce5eb;
+    }
+    aside,
+    main {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    aside {
+      border-right: 1px solid var(--line);
+    }
+    header,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+    }
+    footer {
+      border: 0;
+      border-top: 1px solid var(--line);
+      padding: 8px 14px;
+    }
+    strong {
+      font-size: 17px;
+    }
+    small,
+    time {
+      font-size: 12px;
+      color: #51697b;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid var(--line);
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: white;
+      min-width: 0;
+    }
+    button {
+      cursor: pointer;
+      color: var(--blue);
+      font-weight: 600;
+    }
+    button:hover,
+    .row:hover {
+      background: #edf6fc;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    input[type="search"] {
+      width: 100%;
+      background: #f2f6f9;
+    }
+    select {
+      flex: 1;
+    }
+    .primary {
+      background: var(--blue);
+      color: white;
+      border-color: transparent;
+    }
+    .primary:hover {
+      background: #095781;
+    }
+    #list,
+    #feed {
+      flex: 1;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-radius: 0;
+      padding: 11px 14px;
+      color: inherit;
+      font-weight: 400;
+    }
+    .row.on {
+      background: #dceffc;
+      box-shadow: inset 3px 0 var(--blue);
+    }
+    .avatar {
+      width: 39px;
+      height: 39px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .grow {
+      flex: 1;
+      min-width: 0;
+    }
+    .cut {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    time {
+      float: right;
+      margin-left: 9px;
+    }
+    .row small {
+      margin-top: 4px;
+      font-size: 13px;
+    }
+    #feed {
+      background: #e7eff2;
+      padding: 10px max(16px, calc((100% - 940px) / 2));
+      overflow-anchor: none;
+    }
+    .day {
+      margin: 15px auto;
+      width: fit-content;
+      color: #425e6a;
+      font: 600 12px "Segoe UI";
+      background: #d5e3e8;
+      padding: 5px 12px;
+      border-radius: 16px;
+    }
+    article {
+      background: white;
+      padding: 7px 12px;
+      margin: 5px 0;
+      width: fit-content;
+      max-width: min(82%, 72ch);
+      border-radius: 13px 13px 13px 3px;
+      box-shadow: 0 1px 2px #1833411c;
+      overflow-wrap: anywhere;
+      line-height: 1.48;
+    }
+    article.me {
+      margin-left: auto;
+      background: #d3f5df;
+      border-radius: 13px 13px 3px 13px;
+    }
+    article b {
+      display: block;
+      font-size: 13px;
+      color: var(--blue);
+    }
+    article time {
+      float: none;
+      display: inline-block;
+      vertical-align: baseline;
+    }
+    article {
+      scroll-margin: 9px;
+    }
+    article span {
+      white-space: pre-wrap;
+    }
+    article.hit {
+      outline: 2px solid #d59324;
+    }
+    article img {
+      display: block;
+      max-width: min(360px, 100%);
+      height: 180px;
+      object-fit: contain;
+    }
+    a {
+      color: var(--blue);
+      display: block;
+      font-size: 14px;
+    }
+    #warn {
+      color: #975208;
+      margin: auto 12px 10px;
+    }
+    #pos {
+      flex: 1;
+      text-align: center;
+      color: #536c7c;
+    }
+    #source {
+      max-width: 40vw;
+    }
+    #list > p,
+    #feed > p {
+      padding: 15px;
+    }
+    mark {
+      background: #ffdc85;
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #1186c5;
+    }
+    .dark {
+      color-scheme: dark;
+      background: #101b25;
+    }
+    .dark body {
+      color: #e4edf5;
+      --blue: #80ccff;
+      --line: #334754;
+      background: #192935;
+    }
+    .dark #feed {
+      background: #101c26;
+    }
+    .dark article {
+      background: #233849;
+    }
+    .dark article.me {
+      background: #1d4946;
+    }
+    .dark small,
+    .dark time,
+    .dark #pos {
+      color: #b1c6d4;
+    }
+    .dark button,
+    .dark input,
+    .dark select {
+      background: #213544;
+    }
+    .dark .row {
+      background: transparent;
+    }
+    .dark .row:hover,
+    .dark button:hover,
+    .dark .day {
+      background: #2b4356;
+      color: #edf6fc;
+    }
+    .dark .row.on {
+      background: #224e6a;
+    }
+    .dark .avatar {
+      color: #183447;
+    }
+    .dark .primary {
+      background: #126ca3;
+      color: white;
+    }
+    .dark #warn {
+      color: #ffca83;
+    }
+    .dark button:disabled {
+      opacity: 0.63;
+    }
+    #theme {
+      white-space: nowrap;
+    }
+    main header .grow {
+      min-width: 135px;
+    }
+    body {
+      grid-template-columns: var(--left, clamp(245px, 25vw, 337px)) 6px minmax(
+          0,
+          1fr
+        );
+    }
+    #split {
+      cursor: col-resize;
+      touch-action: none;
+      background: var(--line);
+      border-inline: 2px solid transparent;
+      background-clip: content-box;
+    }
+    #split:hover,
+    #split:focus,
+    #split:active {
+      background: var(--blue);
+    }
+    aside {
+      border: 0;
+    }
+    main header {
+      flex-wrap: nowrap;
+      gap: 6px;
+      padding: 10px 12px;
+    }
+    main header .grow {
+      min-width: 0;
+    }
+    main header button {
+      padding-inline: 8px;
+    }
+    #date {
+      width: 139px;
+    }
+    #source {
+      max-width: 100%;
+    }
+    #warn {
+      font-size: 12px;
+      color: var(--blue);
+    }
+    .dark #warn {
+      color: #b1c6d4;
+    }
+    @media (max-width: 780px) {
+      main header {
+        gap: 3px;
+        padding-inline: 5px;
+      }
+      #date {
+        width: 115px;
+      }
+      main header button,
+      footer button {
+        padding-inline: 4px;
+      }
+      footer {
+        gap: 3px;
+        padding-inline: 4px;
+      }
+    }
+  </style>
+  <aside>
+    <header>
+      <strong id="label" class="grow">Chats</strong
+      ><button id="back" hidden>All chats</button
+      ><input
+        type="search"
+        id="q"
+        placeholder="Search chats or messages"
+        aria-label="Search"
+      /><select id="scope" aria-label="Search in">
+        <option>Chat names</option>
+        <option selected>All messages</option>
+        <option>This chat</option></select
+      ><button id="find" class="primary">Search</button>
+    </header>
+    <div id="list"><p>Opening backups…</p></div>
+    <button id="warn" hidden></button>
+  </aside>
+  <div
+    id="split"
+    role="separator"
+    tabindex="0"
+    aria-label="Resize chat list"
+    aria-orientation="vertical"
+    title="Drag to resize · Double-click to reset"
+  ></div>
+  <main>
+    <header>
+      <div class="grow">
+        <strong id="titleText" class="cut"></strong
+        ><small id="source" class="cut"></small>
+      </div>
+      <input type="date" id="date" title="Jump to date" /><button
+        id="minus"
+        aria-label="Smaller text"
+      >
+        A−</button
+      ><button id="plus" aria-label="Larger text">A+</button
+      ><button id="theme">Dark mode</button>
+    </header>
+    <div id="feed"><p>Reading local exports…</p></div>
+    <footer>
+      <button id="first">First</button><button id="older">Older</button
+      ><span id="pos"></span><button id="newer">Newer</button
+      ><button id="latest">Latest</button>
+    </footer>
+  </main>
+  <script>
+    const bar = document.getElementById("split");
+    function resizeLeft(x) {
+      let width = Math.max(205, Math.min(innerWidth - 442, x));
+      document.body.style.setProperty("--left", width + "px");
+      bar.setAttribute("aria-valuenow", width);
+    }
+    bar.onpointerdown = (e) => {
+      bar.setPointerCapture(e.pointerId);
+      document.body.style.userSelect = "none";
+    };
+    bar.onpointermove = (e) => {
+      if (bar.hasPointerCapture(e.pointerId)) resizeLeft(e.clientX);
+    };
+    bar.onlostpointercapture = () => (document.body.style.userSelect = "");
+    bar.ondblclick = () => document.body.style.removeProperty("--left");
+    bar.onkeydown = (e) => {
+      if (["ArrowRight", "ArrowLeft"].includes(e.key))
+        resizeLeft(bar.offsetLeft + (e.key === "ArrowRight" ? 16 : -16));
+    };
+    window.onresize = () => {
+      if (bar.offsetLeft > innerWidth - 442) resizeLeft(bar.offsetLeft);
+    };
+
+    const modeButton = document.getElementById("theme"),
+      modes = document.documentElement.classList;
+    function modeLabel() {
+      modeButton.textContent = modes.contains("dark")
+        ? "Light mode"
+        : "Dark mode";
+    }
+    modeLabel();
+    modeButton.onclick = async () => {
+      const dark = modes.toggle("dark");
+      modeLabel();
+      const response = await fetch("theme", {
+        method: "POST",
+        body: dark ? "1" : "0",
+      });
+      if (!response.ok) alert("Theme could not be saved.");
+    };
+    const $ = (id) => document.getElementById(id),
+      el = (tag, s = "", cls = "") => {
+        let x = document.createElement(tag);
+        x.textContent = s;
+        x.className = cls;
+        return x;
+      },
+      feed = $("feed"),
+      list = $("list"),
+      q = $("q"),
+      scope = $("scope");
+    let chats = [],
+      c = -1,
+      serial = 0,
+      ticket = 0,
+      lo,
+      hi,
+      size = 16,
+      term = "";
+    async function api(path) {
+      let r = await fetch(path);
+      if (!r.ok) throw Error();
+      return r.json();
+    }
+    window.onunhandledrejection = () => {
+      $("pos").textContent = "Could not load. Reopen Telegram Reader.";
+    };
+    setInterval(() => api("ping").catch(() => {}), 25000);
+    function row(k, dt, preview, i = -1) {
+      let name = chats[k][0],
+        x = el("button", "", "row"),
+        a = el("span", Array.from(name)[0], "avatar"),
+        box = el("div", "", "grow");
+      a.style.background = `hsl(${(name.charCodeAt(0) * 41) % 360} 52% 88%)`;
+      box.append(
+        el("time", dt.slice(0, 10)),
+        el("b", name, "cut"),
+        el("small", preview, "cut"),
+      );
+      x.append(a, box);
+      x.title = chats[k][1];
+      x.dataset.k = k;
+      x.onclick = () => {
+        list.querySelector(".on")?.classList.remove("on");
+        x.classList.add("on");
+        openChat(k, i);
+      };
+      list.append(x);
+      return x;
+    }
+    function names() {
+      ticket++;
+      term = "";
+      list.replaceChildren();
+      $("back").hidden = !q.value && scope.selectedIndex === 1;
+      chats.forEach(([name, src, n, dt, p], k) => {
+        if (
+          (name + " " + src)
+            .toLowerCase()
+            .includes(q.value.trim().toLowerCase())
+        )
+          row(k, dt, p).classList.toggle("on", k === c);
+      });
+      $("label").textContent = "Chats · " + list.children.length;
+      if (!list.children.length) list.append(el("p", "No matching chats."));
+    }
+    async function search(skip = 0) {
+      if (!q.value.trim() || !scope.selectedIndex) return names();
+      let t = ++ticket;
+      term = q.value.trim();
+      $("back").hidden = false;
+      $("label").textContent = "Searching…";
+      if (!skip) list.replaceChildren();
+      let hits = await api(
+        `search?c=${scope.selectedIndex === 2 ? c : -1}&q=${encodeURIComponent(term)}&skip=${skip}`,
+      );
+      if (t !== ticket) return;
+      $("label").textContent = "Messages";
+      for (let [k, i, d, a, b] of hits.slice(0, 50)) row(k, d, a + ": " + b, i);
+      if (hits.length > 50) {
+        let x = el("button", "More results");
+        x.onclick = () => {
+          x.remove();
+          search(skip + 50);
+        };
+        list.append(x);
+      } else if (!hits.length) list.append(el("p", "No matching messages."));
+    }
+    async function openChat(k, i = -1, date = "", align = "center") {
+      let t = ++serial;
+      if (k !== c) $("date").value = "";
+      c = k;
+      let [name, src, n, dt, p, bad] = chats[k];
+      $("titleText").textContent = name;
+      $("source").textContent =
+        (bad ? "Partial · " : "") + n.toLocaleString() + " messages · " + src;
+      $("source").title = src;
+      let { rows, target } = await api(`page?c=${k}&i=${i}&date=${date}`);
+      if (t !== serial) return;
+      feed.replaceChildren();
+      lo = rows[0]?.[6] ?? 0;
+      hi = rows.at(-1)?.[6] ?? -1;
+      let day = "",
+        focus;
+      for (let [d, a, b, m, f, r, j] of rows) {
+        if (day !== d.slice(0, 10)) {
+          day = d.slice(0, 10);
+          feed.append(
+            el(
+              "div",
+              new Date(day + "T12:00").toLocaleDateString("en-GB", {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              }),
+              "day",
+            ),
+          );
+        }
+        let x = el("article", "", m ? "me" : "");
+        if (!m) x.append(el("b", a));
+        if (r) {
+          let btn = el("button", "↩ Reply");
+          btn.onclick = async () => {
+            let id = await api(`reply?c=${k}&i=${r}`);
+            if (t === serial && id >= 0) openChat(k, id);
+            else btn.textContent = "Original not in export";
+          };
+          x.append(btn, el("br"));
+        }
+        if (f) {
+          let link = el("a", f);
+          if (
+            !f.startsWith("(") &&
+            /\.(jpg|jpeg|png|gif|webp|mp4|webm|ogg|opus|wav|m4a|mp3|pdf|xlsb|xlsx|xls|docx|doc|pptx|zip|csv|txt)$/i.test(
+              f,
+            )
+          ) {
+            link.href = `media?c=${k}&i=${j}`;
+            link.target = "_blank";
+            link.rel = "noopener";
+            const preview = link.href;
+            if (/\.(jpg|jpeg|png|gif|webp|pdf)$/i.test(f)) {
+              link.removeAttribute("href");
+              link.removeAttribute("target");
+              link.tabIndex = 0;
+              link.role = "button";
+              link.style.cursor = "pointer";
+              link.title = "Open in Windows · " + f;
+              link.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  link.click();
+                }
+              };
+              link.onclick = async () => {
+                const res = await fetch(`open?c=${k}&i=${j}`, {
+                  method: "POST",
+                });
+                if (!res.ok)
+                  alert(
+                    "Cannot open this file. Check the backup and your Windows default app.",
+                  );
+              };
+            }
+            if (/\.(jpg|jpeg|png|gif|webp)$/i.test(f)) {
+              let img = el("img");
+              img.loading = "lazy";
+              img.onerror = () =>
+                link.replaceWith(el("small", "Not found · " + f));
+              img.alt = f;
+              img.src = preview;
+              link.replaceChildren(img);
+            }
+          }
+          x.append(link);
+        }
+        let msg = el("span", b);
+        if (term) {
+          let at = b.toLowerCase().indexOf(term.toLowerCase());
+          if (at >= 0)
+            msg.replaceChildren(
+              b.slice(0, at),
+              el("mark", b.slice(at, at + term.length)),
+              b.slice(at + term.length),
+            );
+        }
+        x.append(msg, el("time", d.slice(11, 16)));
+        feed.append(x);
+        if (j === target) focus = x;
+      }
+      $("pos").textContent = n
+        ? `${lo + 1}–${hi + 1} of ${n.toLocaleString()}`
+        : "Empty chat";
+      $("older").disabled = $("first").disabled = !lo;
+      $("newer").disabled = $("latest").disabled = hi >= n - 1;
+      if (!n) feed.append(el("p", "No messages in this export."));
+      else if (i < 0 && !date) feed.scrollTop = feed.scrollHeight;
+      else {
+        if (align === "center") focus.classList.add("hit");
+        focus.scrollIntoView({ block: align });
+      }
+    }
+    $("first").onclick = () => openChat(c, 0, "", "start");
+    $("latest").onclick = () => openChat(c);
+    $("older").onclick = () => openChat(c, lo - 1, "", "end");
+    $("newer").onclick = () => openChat(c, hi + 1, "", "start");
+    $("date").onchange = (e) => openChat(c, -1, e.target.value);
+    function zoom(delta) {
+      size = Math.min(28, Math.max(12, size + delta));
+      feed.style.fontSize = size + "px";
+    }
+    zoom(0);
+    $("minus").onclick = () => zoom(-1);
+    $("plus").onclick = () => zoom(1);
+    $("back").onclick = () => {
+      q.value = "";
+      scope.selectedIndex = 1;
+      names();
+      list.querySelector(".on")?.scrollIntoView({ block: "center" });
+    };
+    q.oninput = () => {
+      ticket++;
+      if (!scope.selectedIndex || !q.value) names();
+      else list.replaceChildren(el("p", "Press Enter to search."));
+    };
+    scope.onchange = () => search();
+    $("find").onclick = () => search();
+    q.onkeydown = (e) => {
+      if (e.key === "Enter") search();
+    };
+    document.onkeydown = (e) => {
+      if (e.ctrlKey && e.key === "f") {
+        e.preventDefault();
+        scope.selectedIndex = 2;
+        q.focus();
+        q.select();
+      }
+    };
+    api("list").then(([data, issues]) => {
+      chats = data;
+      if (issues.length) {
+        let w = $("warn");
+        w.hidden = false;
+        w.textContent = issues.length + " backup notes · Details";
+        w.onclick = () => alert(issues.join("\n"));
+      }
+      if (data.length) openChat(0);
+      else
+        feed.append(
+          el("p", "No chats found. Add Telegram JSON exports and reopen."),
+        );
+      names();
+    });
+  </script>
+</html>
