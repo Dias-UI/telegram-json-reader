@@ -18,6 +18,8 @@ Backups/
   telegram-json-reader/Open Telegram Reader.cmd
 ```
 
+Scroll near either end of a conversation to load more history without losing your place. Use Up/Down to switch chats, Ctrl+K or Ctrl+E to search chats and messages, and Ctrl+F to search within the current chat.
+
 Click an image or PDF to open the original with the Windows default app. Set Photos and a desktop PDF viewer in Windows Default Apps if desired. Other supported attachments use the browser. Only open files you trust.
 
 The parent folder is scanned recursively for JSON. Use one account per backup folder: overlapping chats are merged by type and ID, and messages by ID. The larger history supplies the primary text; matching exports can supply missing media. Unfinished single-chat exports may show only the complete messages before a parsing error. This is a reader, not a backup repair tool.

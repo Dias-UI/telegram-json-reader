@@ -126,7 +126,22 @@ def load():
                             ]
                         )
                     rows.sort(key=lambda r: r[0])
-                    name = c.get("name") or "Unnamed chat"
+                    name = (
+                        "Saved Messages"
+                        if c.get("type") == "saved_messages"
+                        else c.get("name")
+                    )
+                    if not name and c.get("type") == "personal_chat":
+                        name = next(
+                            (
+                                r[1]
+                                for r in reversed(rows)
+                                if r[3] == "user" + str(c.get("id"))
+                                and r[1] != "Telegram"
+                            ),
+                            None,
+                        )
+                    name = name or "Unnamed chat"
                     chats.append(
                         dict(
                             key=(c.get("type"), c.get("id"))
@@ -367,7 +382,7 @@ class Handler(BaseHTTPRequestHandler):
                     shutil.copyfileobj(stream, self.wfile)
             else:
                 self.wfile.write(data)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
         except Exception:
             self.send_error(400)

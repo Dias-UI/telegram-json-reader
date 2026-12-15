@@ -342,18 +342,26 @@
         padding-inline: 4px;
       }
     }
+    .row b {
+      font-weight: 400;
+      font-size: 15px;
+    }
+    #titleText {
+      font-weight: 500;
+    }
+    .row.on b {
+      font-weight: 500;
+    }
   </style>
   <aside>
     <header>
       <strong id="label" class="grow">Chats</strong
-      ><button id="back" hidden>All chats</button
       ><input
         type="search"
         id="q"
         placeholder="Search chats or messages"
         aria-label="Search"
       /><select id="scope" aria-label="Search in">
-        <option>Chat names</option>
         <option selected>All messages</option>
         <option>This chat</option></select
       ><button id="find" class="primary">Search</button>
@@ -473,9 +481,23 @@
       x.append(a, box);
       x.title = chats[k][1];
       x.dataset.k = k;
+      if (i >= 0) x.classList.add("messageResult");
       x.onclick = () => {
-        list.querySelector(".on")?.classList.remove("on");
-        x.classList.add("on");
+        const highlight = i >= 0 ? term : "";
+        if (q.value) {
+          clearTimeout(timer);
+          q.value = "";
+          c = k;
+          names();
+          term = highlight;
+        } else {
+          list.querySelector(".on")?.classList.remove("on");
+          x.classList.add("on");
+          term = "";
+        }
+        const chosen = list.querySelector(".on");
+        chosen?.focus({ preventScroll: true });
+        chosen?.scrollIntoView({ block: "nearest" });
         openChat(k, i);
       };
       list.append(x);
@@ -485,30 +507,34 @@
       ticket++;
       term = "";
       list.replaceChildren();
-      $("back").hidden = !q.value && scope.selectedIndex === 1;
+      chats.forEach(([name, src, n, dt, p], k) =>
+        row(k, dt, p).classList.toggle("on", k === c),
+      );
+      $("label").textContent = "Chats · " + chats.length;
+      list.querySelector(".on")?.scrollIntoView({ block: "center" });
+    }
+    function matchingNames() {
+      if (scope.selectedIndex !== 0) return;
+      const needle = q.value.trim().toLowerCase();
       chats.forEach(([name, src, n, dt, p], k) => {
-        if (
-          (name + " " + src)
-            .toLowerCase()
-            .includes(q.value.trim().toLowerCase())
-        )
-          row(k, dt, p).classList.toggle("on", k === c);
+        if (name.toLowerCase().includes(needle)) row(k, dt, p);
       });
-      $("label").textContent = "Chats · " + list.children.length;
-      if (!list.children.length) list.append(el("p", "No matching chats."));
     }
     async function search(skip = 0) {
-      if (!q.value.trim() || !scope.selectedIndex) return names();
+      if (!q.value.trim()) return names();
       let t = ++ticket;
       term = q.value.trim();
-      $("back").hidden = false;
+
       $("label").textContent = "Searching…";
-      if (!skip) list.replaceChildren();
+      if (!skip) {
+        list.replaceChildren();
+        matchingNames();
+      }
       let hits = await api(
-        `search?c=${scope.selectedIndex === 2 ? c : -1}&q=${encodeURIComponent(term)}&skip=${skip}`,
+        `search?c=${scope.selectedIndex === 1 ? c : -1}&q=${encodeURIComponent(term)}&skip=${skip}`,
       );
       if (t !== ticket) return;
-      $("label").textContent = "Messages";
+      $("label").textContent = "Results";
       for (let [k, i, d, a, b] of hits.slice(0, 50)) row(k, d, a + ": " + b, i);
       if (hits.length > 50) {
         let x = el("button", "More results");
@@ -517,7 +543,8 @@
           search(skip + 50);
         };
         list.append(x);
-      } else if (!hits.length) list.append(el("p", "No matching messages."));
+      } else if (!list.children.length)
+        list.append(el("p", "No matching messages."));
     }
     async function openChat(k, i = -1, date = "", align = "center") {
       let t = ++serial;
@@ -533,12 +560,26 @@
       feed.replaceChildren();
       lo = rows[0]?.[6] ?? 0;
       hi = rows.at(-1)?.[6] ?? -1;
+      let [block, focus] = renderBatch(rows, k, t, target);
+      feed.append(block);
+      updateRange(n);
+      if (!n) feed.append(el("p", "No messages in this export."));
+      else if (i < 0 && !date) feed.scrollTop = feed.scrollHeight;
+      else {
+        if (align === "center") focus.classList.add("hit");
+        focus.scrollIntoView({ block: align });
+      }
+      feed.onscroll = () => extendHistory(k, t, n);
+    }
+    function renderBatch(rows, k, t, target) {
+      const block = el("section");
+      block.batch = rows;
       let day = "",
         focus;
       for (let [d, a, b, m, f, r, j] of rows) {
         if (day !== d.slice(0, 10)) {
           day = d.slice(0, 10);
-          feed.append(
+          block.append(
             el(
               "div",
               new Date(day + "T12:00").toLocaleDateString("en-GB", {
@@ -620,19 +661,62 @@
             );
         }
         x.append(msg, el("time", d.slice(11, 16)));
-        feed.append(x);
+        block.append(x);
         if (j === target) focus = x;
+      }
+      return [block, focus];
+    }
+    function updateRange(n) {
+      let lastDay = "";
+      for (const block of feed.children) {
+        if (!block.batch?.length) continue;
+        const header = block.querySelector(".day");
+        if (header) header.hidden = block.batch[0][0].slice(0, 10) === lastDay;
+        lastDay = block.batch.at(-1)[0].slice(0, 10);
       }
       $("pos").textContent = n
         ? `${lo + 1}–${hi + 1} of ${n.toLocaleString()}`
         : "Empty chat";
       $("older").disabled = $("first").disabled = !lo;
       $("newer").disabled = $("latest").disabled = hi >= n - 1;
-      if (!n) feed.append(el("p", "No messages in this export."));
-      else if (i < 0 && !date) feed.scrollTop = feed.scrollHeight;
-      else {
-        if (align === "center") focus.classList.add("hit");
-        focus.scrollIntoView({ block: align });
+    }
+    let fetchingFor = null;
+    async function extendHistory(k, t, n) {
+      if (t !== serial || fetchingFor === t) return;
+      const up = feed.scrollTop < 240 && lo > 0;
+      if (
+        !up &&
+        (hi >= n - 1 ||
+          feed.scrollHeight - feed.scrollTop - feed.clientHeight > 240)
+      )
+        return;
+      fetchingFor = t;
+      try {
+        const start = up ? Math.max(0, lo - 100) : hi + 1;
+        const { rows } = await api(`page?c=${k}&i=${start + 45}`);
+        if (t !== serial) return;
+        const extra = rows.filter((row) => (up ? row[6] < lo : row[6] > hi));
+        if (!extra.length) return;
+        const [block] = renderBatch(extra, k, t);
+        // Preserve a visible message when inserting or recycling a batch.
+        const bounds = feed.getBoundingClientRect();
+        const anchor = Array.from(feed.querySelectorAll("article")).find(
+          (x) => x.getBoundingClientRect().bottom > bounds.top,
+        );
+        if (!anchor) return;
+        const y = anchor.getBoundingClientRect().top;
+        if (up) feed.prepend(block);
+        else feed.append(block);
+        if (feed.children.length > 3) {
+          const far = up ? feed.lastElementChild : feed.firstElementChild;
+          if (!far.contains(anchor)) far.remove();
+        }
+        lo = feed.firstElementChild.batch[0][6];
+        hi = feed.lastElementChild.batch.at(-1)[6];
+        updateRange(n);
+        feed.scrollTop += anchor.getBoundingClientRect().top - y;
+      } finally {
+        if (fetchingFor === t) fetchingFor = null;
       }
     }
     $("first").onclick = () => openChat(c, 0, "", "start");
@@ -647,29 +731,61 @@
     zoom(0);
     $("minus").onclick = () => zoom(-1);
     $("plus").onclick = () => zoom(1);
-    $("back").onclick = () => {
-      q.value = "";
-      scope.selectedIndex = 1;
-      names();
-      list.querySelector(".on")?.scrollIntoView({ block: "center" });
-    };
+    let timer;
     q.oninput = () => {
+      clearTimeout(timer);
       ticket++;
-      if (!scope.selectedIndex || !q.value) names();
-      else list.replaceChildren(el("p", "Press Enter to search."));
+      if (!q.value.trim()) return names();
+      list.replaceChildren();
+      matchingNames();
+      $("label").textContent = "Results";
+      timer = setTimeout(() => search(), 270);
     };
-    scope.onchange = () => search();
-    $("find").onclick = () => search();
+    scope.onchange = $("find").onclick = () => {
+      clearTimeout(timer);
+      search();
+    };
     q.onkeydown = (e) => {
-      if (e.key === "Enter") search();
+      if (e.key === "Enter") {
+        clearTimeout(timer);
+        search();
+      }
     };
     document.onkeydown = (e) => {
-      if (e.ctrlKey && e.key === "f") {
+      const key = e.key.toLowerCase();
+      if (e.ctrlKey && ["k", "e", "f"].includes(key)) {
         e.preventDefault();
-        scope.selectedIndex = 2;
+        scope.selectedIndex = key === "f" ? 1 : 0;
         q.focus();
         q.select();
+        return;
       }
+      if (e.key === "Escape" && q.value) {
+        clearTimeout(timer);
+        q.value = "";
+        names();
+        return;
+      }
+      if (
+        !["ArrowUp", "ArrowDown"].includes(e.key) ||
+        e.target.closest("select,input[type=date]") ||
+        !chats.length
+      )
+        return;
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      if (q.value.trim()) {
+        const rows = Array.from(list.querySelectorAll(".row"));
+        const idx = rows.indexOf(document.activeElement);
+        const next = rows[Math.max(0, idx + step)];
+        if (next) {
+          clearTimeout(timer);
+          ticket++;
+          next.focus();
+        }
+        return;
+      }
+      list.querySelector(`[data-k="${c + step}"]`)?.click();
     };
     api("list").then(([data, issues]) => {
       chats = data;
